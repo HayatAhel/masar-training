@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@font-face { font-family: 'Alexandria'; src: url('/fonts/Alexandria-Variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Readex Pro'; src: url('/fonts/ReadexPro-Variable.ttf') format('truetype'); font-weight: 160 700; font-display: swap; }
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-white: #ffffff;
+  --color-calypso: #306289;
+  --color-danube: #6695c6;
+  --color-waikawa: #5c799d;
+  --color-spindle: #afcbe6;
+  --color-citrine: #faedd9;
+  --color-ink: #1b3a53;
+  --color-line: #d5e0ec;
+  --color-mist: #f4f8fc;
+  --color-ok: #1f6b45;      --color-ok-bg: #e0f2e7;
+  --color-info: #306289;    --color-info-bg: #e3edf7;
+  --color-warn: #7a4b00;    --color-warn-bg: #fdebc8;
+  --color-danger: #a3271f;  --color-danger-bg: #fbe5e2;
+  --font-sans: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
+  --font-heading: 'Alexandria', 'Segoe UI', Tahoma, sans-serif;
+  --shadow-raised: 0 4px 16px rgba(27, 58, 83, 0.14);
+  --shadow-top: 0 16px 48px rgba(27, 58, 83, 0.24);
+}
+
+:root { color-scheme: light; }
+body { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-white); font-size: 16px; line-height: 1.65; }
+@media (min-width: 1024px) { body { background: var(--color-mist); } }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; text-wrap: balance; line-height: 1.35; }
+h1 { line-height: 1.25; }
+[dir='rtl'] h1 { line-height: 1.45; }
+[dir='rtl'] h2, [dir='rtl'] h3 { line-height: 1.5; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--color-danube); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -1,0 +1,1211 @@
+[
+ {
+  "id": "org",
+  "name": [
+   "Register an organization",
+   "تسجيل جهة جديدة"
+  ],
+  "about": [
+   "Registration, admin check, first coordinator, staff invitation",
+   "التسجيل، تحقق المدير، المنسق الأول، دعوة الموظفين"
+  ],
+  "steps": [
+   {
+    "role": "public",
+    "screen": "Start",
+    "go": "Org1",
+    "text": [
+     "A company representative starts here. Choose \"I represent a company\".",
+     "يبدأ ممثل الشركة من هنا. اختيار \"أمثّل شركة\"."
+    ]
+   },
+   {
+    "screen": "Org1",
+    "go": "Org2",
+    "text": [
+     "Check the organization details, then continue.",
+     "مراجعة بيانات الجهة ثم المتابعة."
+    ]
+   },
+   {
+    "screen": "Org2",
+    "go": "ConfirmEmail",
+    "text": [
+     "Send the registration.",
+     "إرسال طلب التسجيل."
+    ]
+   },
+   {
+    "screen": "ConfirmEmail",
+    "wait": [
+     "Open the link in the email",
+     "فتح الرابط في البريد"
+    ],
+    "text": [
+     "Masar sends an email to confirm the address.",
+     "يرسل مسار رسالة لتأكيد البريد."
+    ]
+   },
+   {
+    "screen": "EmailConfirmed",
+    "go": "OrgReview",
+    "text": [
+     "The email is confirmed. View the status.",
+     "تم تأكيد البريد. عرض حالة الطلب."
+    ]
+   },
+   {
+    "screen": "OrgReview",
+    "text": [
+     "Rimal Software now waits for a Masar administrator.",
+     "تنتظر رمال للبرمجيات الآن قرار مدير المنصة."
+    ]
+   },
+   {
+    "role": "admin",
+    "screen": "Admin-Queue",
+    "go": "Admin-Registration",
+    "text": [
+     "Open the registration of Rimal Software.",
+     "فتح طلب رمال للبرمجيات."
+    ]
+   },
+   {
+    "screen": "Admin-Registration",
+    "go": "call:verify",
+    "text": [
+     "The three checks are done. Verify the organization. Try clearing one check to see the error.",
+     "اكتملت خطوات التحقق الثلاث. توثيق الجهة. يمكن إلغاء خطوة لرؤية رسالة الخطأ."
+    ]
+   },
+   {
+    "screen": "Admin-VerifyCompany",
+    "go": "Admin-Verified",
+    "text": [
+     "Confirm the verification.",
+     "تأكيد التوثيق."
+    ]
+   },
+   {
+    "screen": "Admin-Verified",
+    "text": [
+     "The activation link goes to Omar Khalil.",
+     "يصل رابط التفعيل إلى عمر خليل."
+    ]
+   },
+   {
+    "role": "public",
+    "screen": "OrgActivate",
+    "go": "Company-HomeFirst",
+    "text": [
+     "Omar sets a password and activates the account.",
+     "يعيّن عمر كلمة المرور ويفعّل الحساب."
+    ]
+   },
+   {
+    "role": "ccoord",
+    "screen": "Company-HomeFirst",
+    "go": "nav:staff",
+    "text": [
+     "Omar is the first coordinator. Open Staff.",
+     "عمر هو المنسق الأول. فتح صفحة الموظفين."
+    ]
+   },
+   {
+    "screen": "Company-Staff",
+    "go": "Company-InviteStaff",
+    "text": [
+     "Invite a company supervisor.",
+     "دعوة مشرف للشركة."
+    ]
+   },
+   {
+    "screen": "Company-InviteStaff",
+    "go": "Company-Staff+sent",
+    "text": [
+     "Send the invitation.",
+     "إرسال الدعوة."
+    ]
+   },
+   {
+    "screen": "Company-Staff",
+    "text": [
+     "The invitation is waiting for an answer.",
+     "الدعوة بانتظار القبول."
+    ]
+   },
+   {
+    "role": "public",
+    "screen": "InviteStaff",
+    "go": "Trainer-NoTrainees",
+    "text": [
+     "The supervisor opens the invitation and creates the account.",
+     "يفتح المشرف الدعوة وينشئ الحساب."
+    ]
+   },
+   {
+    "role": "csup",
+    "screen": "Trainer-NoTrainees",
+    "text": [
+     "The organization is verified, and its first supervisor is ready.",
+     "تم توثيق الجهة، وأصبح أول مشرف جاهزًا."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "student",
+  "name": [
+   "Join as a student",
+   "انضمام طالبة"
+  ],
+  "about": [
+   "Account request, university approval, first sign-in",
+   "طلب الحساب، موافقة الجامعة، أول دخول"
+  ],
+  "steps": [
+   {
+    "role": "public",
+    "screen": "StudentRequest",
+    "go": "StudentConfirm",
+    "text": [
+     "Lina asks for an account with a university email.",
+     "تطلب لينا حسابًا ببريدها الجامعي."
+    ]
+   },
+   {
+    "screen": "StudentConfirm",
+    "wait": [
+     "Open the link in the email",
+     "فتح الرابط في البريد"
+    ],
+    "text": [
+     "Masar sends an email to confirm the address.",
+     "يرسل مسار رسالة لتأكيد البريد."
+    ]
+   },
+   {
+    "screen": "StudentPending",
+    "text": [
+     "The account waits for the university.",
+     "الحساب بانتظار موافقة الجامعة."
+    ]
+   },
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Registrations",
+    "go": "Coordinator-Registration",
+    "text": [
+     "Open the request of Lina Haddad.",
+     "فتح طلب لينا حداد."
+    ]
+   },
+   {
+    "screen": "Coordinator-Registration",
+    "go": "Coordinator-Registrations+approved!reg=1",
+    "text": [
+     "Confirm the major, enter the student number, and approve the account.",
+     "تأكيد التخصص وإدخال الرقم الجامعي ثم الموافقة على الحساب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Registrations",
+    "text": [
+     "The request is answered, and an email goes to Lina.",
+     "تم الرد على الطلب، وتصل رسالة إلى لينا."
+    ]
+   },
+   {
+    "role": "public",
+    "screen": "StudentActivate",
+    "go": "Student-Start",
+    "text": [
+     "Lina sets a password.",
+     "تعيّن لينا كلمة المرور."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Start",
+    "text": [
+     "The student dashboard shows the next step.",
+     "تعرض لوحة الطالبة الخطوة التالية."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "invite",
+  "name": [
+   "Join by university invitation",
+   "انضمام بدعوة من الجامعة"
+  ],
+  "about": [
+   "Invitation, account, first sign-in",
+   "الدعوة، الحساب، أول دخول"
+  ],
+  "steps": [
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Invitations",
+    "go": "Coordinator-Invite",
+    "text": [
+     "The coordinator invites students by email.",
+     "تدعو المنسقة الطلبة بالبريد."
+    ]
+   },
+   {
+    "screen": "Coordinator-Invite",
+    "go": "Coordinator-Invitations+sent",
+    "text": [
+     "Send the two invitations.",
+     "إرسال الدعوتين."
+    ]
+   },
+   {
+    "screen": "Coordinator-Invitations",
+    "text": [
+     "The invitation of Lina is waiting.",
+     "دعوة لينا بانتظار القبول."
+    ]
+   },
+   {
+    "role": "public",
+    "screen": "InviteStudent",
+    "text": [
+     "Lina accepts, chooses her major and creates the account.",
+     "تقبل لينا الدعوة وتختار التخصص وتنشئ الحساب."
+    ]
+   },
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Invitations",
+    "go": "Coordinator-InvitedStudent",
+    "text": [
+     "Lina accepted. Open her row to confirm the major.",
+     "قبلت لينا الدعوة. فتح الصف لتأكيد التخصص."
+    ]
+   },
+   {
+    "screen": "Coordinator-InvitedStudent",
+    "go": "Coordinator-Invitations+majorok!maj=1",
+    "text": [
+     "Check the major, enter the student number, and confirm.",
+     "مراجعة التخصص وإدخال الرقم الجامعي ثم التأكيد."
+    ]
+   },
+   {
+    "screen": "Coordinator-Invitations",
+    "text": [
+     "The student record is complete.",
+     "اكتمل سجل الطالبة."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Start",
+    "text": [
+     "The student dashboard is ready.",
+     "لوحة الطالبة جاهزة."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "apply",
+  "name": [
+   "Apply to a company until training starts",
+   "التقديم على شركة حتى بدء التدريب"
+  ],
+  "about": [
+   "Company search, application, both approvals, supervisors, start date",
+   "البحث، التقديم، الموافقتان، المشرفان، تاريخ البدء"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-Start",
+    "go": "nav:comp",
+    "text": [
+     "Browse the verified companies.",
+     "تصفح الشركات الموثّقة."
+    ]
+   },
+   {
+    "screen": "Student-Companies",
+    "go": "call:rimal",
+    "text": [
+     "Open Rimal Software, which is accepting interns.",
+     "فتح رمال للبرمجيات، وهي تستقبل متدربين."
+    ]
+   },
+   {
+    "screen": "Student-Company",
+    "go": "Student-Apply",
+    "text": [
+     "Choose \"Apply now\".",
+     "اختيار \"التقديم الآن\"."
+    ]
+   },
+   {
+    "screen": "Student-Apply",
+    "go": "call:apply",
+    "text": [
+     "The CV and transcript are attached. Send the application. Remove one first to see the error.",
+     "السيرة الذاتية وكشف العلامات مرفقان. إرسال الطلب. يمكن حذف أحدهما لرؤية رسالة الخطأ."
+    ]
+   },
+   {
+    "screen": "Student-ApplySent",
+    "go": "Student-Applications",
+    "text": [
+     "The application is sent. Open My applications.",
+     "تم إرسال الطلب. فتح طلبات التقديم."
+    ]
+   },
+   {
+    "screen": "Student-Applications",
+    "text": [
+     "Lina can follow the answer here.",
+     "تتابع لينا الرد هنا."
+    ]
+   },
+   {
+    "role": "ccoord",
+    "screen": "Company-Applications",
+    "go": "Company-Application",
+    "text": [
+     "Omar sees the application of Lina. Review it.",
+     "يرى عمر طلب لينا. مراجعة الطلب."
+    ]
+   },
+   {
+    "screen": "Company-Application",
+    "go": "Company-Accept",
+    "text": [
+     "Read the documents, then accept the student.",
+     "قراءة الوثائق ثم قبول الطالبة."
+    ]
+   },
+   {
+    "screen": "Company-Accept",
+    "go": "Company-Accepted",
+    "text": [
+     "Set the dates and the company supervisor, then send to the university.",
+     "تحديد التواريخ ومشرف الشركة، ثم الإرسال إلى الجامعة."
+    ]
+   },
+   {
+    "screen": "Company-Accepted",
+    "text": [
+     "Accepting counts as the company confirmation. Lina sends no second request.",
+     "القبول هو تأكيد الشركة، ولا ترسل لينا طلبًا ثانيًا."
+    ]
+   },
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Queue",
+    "go": "Coordinator-Request",
+    "text": [
+     "The university sees the request, already confirmed by the company. Open it.",
+     "يصل الطلب إلى الجامعة مؤكدًا من الشركة. فتح الطلب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Request",
+    "go": "Coordinator-Assign",
+    "text": [
+     "Approve the training.",
+     "الموافقة على التدريب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Assign",
+    "go": "call:uassign",
+    "text": [
+     "Assign Rania Masri as the university supervisor.",
+     "تعيين رانيا المصري مشرفة من الجامعة."
+    ]
+   },
+   {
+    "screen": "Coordinator-Before",
+    "text": [
+     "Four of the five conditions are ready. Only the start date is left.",
+     "اكتملت أربعة شروط من خمسة، ويبقى تاريخ البدء."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-HomeReady",
+    "go": "nav:train",
+    "text": [
+     "Lina is told when the training starts. Open the progress.",
+     "تعرف لينا موعد البدء. فتح صفحة التقدم."
+    ]
+   },
+   {
+    "screen": "Student-TrackerReady",
+    "wait": [
+     "Move to 3 January, the start date",
+     "الانتقال إلى 3 كانون الثاني، تاريخ البدء"
+    ],
+    "text": [
+     "Nobody presses a start button. Masar starts the training when the date arrives.",
+     "لا يوجد زر للبدء. يبدأ التدريب تلقائيًا في موعده."
+    ]
+   },
+   {
+    "screen": "Student-HomeNew",
+    "go": "nav:att",
+    "text": [
+     "The training is active. Open Attendance.",
+     "أصبح التدريب نشطًا. فتح صفحة الحضور."
+    ]
+   },
+   {
+    "screen": "Student-AttendanceNew",
+    "text": [
+     "Attendance is open and ready for the first day.",
+     "الحضور مفتوح وجاهز لليوم الأول."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "request",
+  "name": [
+   "Request an agreed placement",
+   "طلب تدريب متفق عليه"
+  ],
+  "about": [
+   "For students who agreed with the company outside Masar",
+   "لمن اتفق مع الشركة خارج مسار"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-Company",
+    "go": "Student-Request",
+    "text": [
+     "Lina already agreed with this company. Choose \"Request placement\".",
+     "يوجد اتفاق مسبق مع الشركة. اختيار \"طلب تدريب\"."
+    ]
+   },
+   {
+    "screen": "Student-Request",
+    "go": "call:sendreq",
+    "text": [
+     "Send the agreed dates.",
+     "إرسال التواريخ المتفق عليها."
+    ]
+   },
+   {
+    "screen": "Student-RequestSent",
+    "go": "nav:train",
+    "text": [
+     "Open the progress.",
+     "فتح صفحة التقدم."
+    ]
+   },
+   {
+    "screen": "Student-TrackerRequested",
+    "text": [
+     "The company must confirm first.",
+     "يلزم تأكيد الشركة أولًا."
+    ]
+   },
+   {
+    "role": "ccoord",
+    "screen": "Company-Requests",
+    "go": "Company-Request",
+    "text": [
+     "Open the request of Lina.",
+     "فتح طلب لينا."
+    ]
+   },
+   {
+    "screen": "Company-Request",
+    "go": "Company-Assign",
+    "text": [
+     "Confirm the training.",
+     "تأكيد التدريب."
+    ]
+   },
+   {
+    "screen": "Company-Assign",
+    "go": "Company-Before",
+    "text": [
+     "Assign Sami Nasser as the company supervisor.",
+     "تعيين سامي ناصر مشرفًا من الشركة."
+    ]
+   },
+   {
+    "screen": "Company-Before",
+    "text": [
+     "The company part is done. The request goes to the university.",
+     "اكتمل دور الشركة، وينتقل الطلب إلى الجامعة."
+    ]
+   },
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Queue",
+    "go": "Coordinator-Request",
+    "text": [
+     "The university sees the request, already confirmed by the company. Open it.",
+     "يصل الطلب إلى الجامعة مؤكدًا من الشركة. فتح الطلب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Request",
+    "go": "Coordinator-Assign",
+    "text": [
+     "Approve the training.",
+     "الموافقة على التدريب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Assign",
+    "go": "call:uassign",
+    "text": [
+     "Assign Rania Masri as the university supervisor.",
+     "تعيين رانيا المصري مشرفة من الجامعة."
+    ]
+   },
+   {
+    "screen": "Coordinator-Before",
+    "text": [
+     "Four of the five conditions are ready. Only the start date is left.",
+     "اكتملت أربعة شروط من خمسة، ويبقى تاريخ البدء."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-HomeReady",
+    "go": "nav:train",
+    "text": [
+     "Lina is told when the training starts. Open the progress.",
+     "تعرف لينا موعد البدء. فتح صفحة التقدم."
+    ]
+   },
+   {
+    "screen": "Student-TrackerReady",
+    "wait": [
+     "Move to 3 January, the start date",
+     "الانتقال إلى 3 كانون الثاني، تاريخ البدء"
+    ],
+    "text": [
+     "Nobody presses a start button. Masar starts the training when the date arrives.",
+     "لا يوجد زر للبدء. يبدأ التدريب تلقائيًا في موعده."
+    ]
+   },
+   {
+    "screen": "Student-HomeNew",
+    "go": "nav:att",
+    "text": [
+     "The training is active. Open Attendance.",
+     "أصبح التدريب نشطًا. فتح صفحة الحضور."
+    ]
+   },
+   {
+    "screen": "Student-AttendanceNew",
+    "text": [
+     "Attendance is open and ready for the first day.",
+     "الحضور مفتوح وجاهز لليوم الأول."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "attendance",
+  "name": [
+   "Record and correct attendance",
+   "تسجيل الحضور وتصحيحه"
+  ],
+  "about": [
+   "Daily entry, student progress, correction with a reason",
+   "التسجيل اليومي، تقدم الطالبة، التصحيح مع السبب"
+  ],
+  "steps": [
+   {
+    "role": "csup",
+    "screen": "Trainer-Home",
+    "go": "Trainer-Daily",
+    "text": [
+     "Sami records attendance for today.",
+     "يسجّل سامي حضور اليوم."
+    ]
+   },
+   {
+    "screen": "Trainer-Daily",
+    "go": "call:saveday",
+    "text": [
+     "Change the status or hours of Lina if you like, then save. More than 8 hours is refused.",
+     "يمكن تغيير حالة لينا أو ساعاتها، ثم الحفظ. لا يُقبل أكثر من 8 ساعات."
+    ]
+   },
+   {
+    "screen": "Trainer-Saved",
+    "text": [
+     "The day is saved. The student and the university see it now.",
+     "تم حفظ اليوم، ويظهر الآن للطالبة والجامعة."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Attendance",
+    "text": [
+     "The new day is on top, and the hours changed.",
+     "يظهر اليوم الجديد في الأعلى وتغيّرت الساعات."
+    ]
+   },
+   {
+    "role": "csup",
+    "screen": "Trainer-TraineeAttendance",
+    "go": "Trainer-Correct",
+    "text": [
+     "A saved day changes only through a correction. Correct Sunday 17 January.",
+     "لا يتغير اليوم المحفوظ إلا بتصحيح. تصحيح الأحد 17 كانون الثاني."
+    ]
+   },
+   {
+    "screen": "Trainer-Correct",
+    "go": "?Trainer-CorrectNoReason|call:savecorr",
+    "text": [
+     "A reason is required. Clear it to see the error, or save the correction.",
+     "السبب مطلوب. يمكن حذفه لرؤية رسالة الخطأ، أو حفظ التصحيح."
+    ]
+   },
+   {
+    "screen": "Trainer-TraineeAttendance",
+    "text": [
+     "The corrected hours are saved, with the old value and the reason.",
+     "تم حفظ الساعات المصححة مع القيمة السابقة والسبب."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Attendance",
+    "go": "Student-Correction",
+    "text": [
+     "Lina opens the corrected day.",
+     "تفتح لينا اليوم المصحّح."
+    ]
+   },
+   {
+    "screen": "Student-Correction",
+    "text": [
+     "Lina sees the old hours, the new hours and the reason, and cannot change them.",
+     "ترى لينا الساعات السابقة والجديدة والسبب، ولا يمكنها التعديل."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "document",
+  "name": [
+   "Send, review and revise a document",
+   "إرسال وثيقة ومراجعتها وتعديلها"
+  ],
+  "about": [
+   "First version, feedback, new version, both approvals",
+   "النسخة الأولى، الملاحظات، النسخة الجديدة، الموافقتان"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-Documents",
+    "go": "call:report3",
+    "text": [
+     "Weekly report 3 is not submitted yet. Open it.",
+     "لم يُرسل التقرير الأسبوعي 3 بعد. فتح التقرير."
+    ]
+   },
+   {
+    "screen": "Student-Submit",
+    "go": [
+     "attach",
+     "call:sendreport"
+    ],
+    "text": [
+     "Choose the file, then send it.",
+     "اختيار الملف ثم إرساله."
+    ]
+   },
+   {
+    "screen": "Student-ReviewFirst",
+    "text": [
+     "Both supervisors must approve this version.",
+     "يلزم اعتماد المشرفين لهذه النسخة."
+    ]
+   },
+   {
+    "role": "csup",
+    "screen": "Trainer-Queue",
+    "go": "Trainer-Review",
+    "text": [
+     "Sami opens the report.",
+     "يفتح سامي التقرير."
+    ]
+   },
+   {
+    "screen": "Trainer-Review",
+    "go": "Trainer-WaitingUniversity",
+    "text": [
+     "Approve the report.",
+     "الموافقة على التقرير."
+    ]
+   },
+   {
+    "screen": "Trainer-WaitingUniversity",
+    "text": [
+     "One approval is done. The university supervisor is next.",
+     "اكتملت الموافقة الأولى. الدور على مشرفة الجامعة."
+    ]
+   },
+   {
+    "role": "usup",
+    "screen": "Supervisor-Queue",
+    "go": "call:ureview",
+    "text": [
+     "Rania opens the report.",
+     "تفتح رانيا التقرير."
+    ]
+   },
+   {
+    "screen": "Supervisor-ReviewFirst",
+    "go": "Supervisor-AskChangesFirst",
+    "text": [
+     "Ask for a change.",
+     "طلب تعديل."
+    ]
+   },
+   {
+    "screen": "Supervisor-AskChangesFirst",
+    "go": "?Supervisor-AskEmptyFirst|call:uask",
+    "text": [
+     "Feedback is required. Send it.",
+     "الملاحظات مطلوبة. إرسالها."
+    ]
+   },
+   {
+    "screen": "Supervisor-Queue",
+    "text": [
+     "The report goes back to Lina.",
+     "يعود التقرير إلى لينا."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Documents",
+    "go": "call:report3",
+    "text": [
+     "The report now needs a revision. Open it.",
+     "أصبح التقرير بحاجة إلى تعديل. فتح التقرير."
+    ]
+   },
+   {
+    "screen": "Student-Revise",
+    "go": [
+     "attach",
+     "call:sendversion"
+    ],
+    "text": [
+     "Read the feedback, choose the new file and send it.",
+     "قراءة الملاحظات، واختيار الملف الجديد، ثم إرساله."
+    ]
+   },
+   {
+    "screen": "Student-ReviewSecond",
+    "text": [
+     "Version 2 replaces version 1. Both supervisors review it again.",
+     "تحل النسخة 2 محل النسخة 1، ويراجعها المشرفان من جديد."
+    ]
+   },
+   {
+    "role": "csup",
+    "screen": "Trainer-Queue",
+    "go": "Trainer-Review",
+    "text": [
+     "Sami opens version 2.",
+     "يفتح سامي النسخة 2."
+    ]
+   },
+   {
+    "screen": "Trainer-Review",
+    "go": "Trainer-WaitingUniversity",
+    "text": [
+     "Approve version 2.",
+     "الموافقة على النسخة 2."
+    ]
+   },
+   {
+    "screen": "Trainer-WaitingUniversity",
+    "text": [
+     "Only the university supervisor is left.",
+     "تبقى موافقة مشرفة الجامعة فقط."
+    ]
+   },
+   {
+    "role": "usup",
+    "screen": "Supervisor-Queue",
+    "go": "call:ureview",
+    "text": [
+     "Rania opens version 2.",
+     "تفتح رانيا النسخة 2."
+    ]
+   },
+   {
+    "screen": "Supervisor-Review",
+    "go": "Supervisor-Final",
+    "text": [
+     "Approve version 2.",
+     "الموافقة على النسخة 2."
+    ]
+   },
+   {
+    "screen": "Supervisor-Final",
+    "text": [
+     "Both supervisors approved the same version. It is final.",
+     "اعتمد المشرفان النسخة نفسها، وأصبحت نهائية."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-Documents",
+    "go": "call:report3",
+    "text": [
+     "The report is approved. Open it.",
+     "اعتُمد التقرير. فتح التقرير."
+    ]
+   },
+   {
+    "screen": "Student-Approved",
+    "text": [
+     "Lina sees the approved version and both approvals.",
+     "ترى لينا النسخة المعتمدة والموافقتين."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "message",
+  "name": [
+   "Notifications and messages",
+   "الإشعارات والرسائل"
+  ],
+  "about": [
+   "Notification, group conversation, attachment, history",
+   "الإشعار، محادثة المجموعة، المرفق، السجل"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-Active",
+    "go": [
+     "notif",
+     "conv:g"
+    ],
+    "text": [
+     "Open the notifications, then the new message from Sami.",
+     "فتح الإشعارات، ثم الرسالة الجديدة من سامي."
+    ]
+   },
+   {
+    "screen": "Msg-g",
+    "go": [
+     "call:attachmsg",
+     "call:sendmsg"
+    ],
+    "text": [
+     "Write a message, attach a file and send it.",
+     "كتابة رسالة وإرفاق ملف ثم الإرسال."
+    ]
+   },
+   {
+    "role": "usup",
+    "screen": "Msg-g",
+    "go": "call:sendmsg",
+    "text": [
+     "Rania sees the message in the same group. Write an answer.",
+     "تظهر الرسالة لرانيا في المجموعة نفسها. كتابة رد."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Msg-g",
+    "text": [
+     "Lina sees the answer. Only the people of this training are in the group.",
+     "يظهر الرد للينا. تضم المجموعة أطراف هذا التدريب فقط."
+    ]
+   },
+   {
+    "screen": "Student-History",
+    "go": "Student-Archived",
+    "text": [
+     "Older conversations stay with the completed training. Open Wadi Data.",
+     "تبقى المحادثات السابقة مع التدريب المكتمل. فتح وادي داتا."
+    ]
+   },
+   {
+    "screen": "Student-Archived",
+    "go": "Shared-ReadOnly",
+    "text": [
+     "Open Conversations.",
+     "فتح المحادثات."
+    ]
+   },
+   {
+    "screen": "Shared-ReadOnly",
+    "text": [
+     "The old conversation can be read, but not changed.",
+     "يمكن قراءة المحادثة السابقة دون تغييرها."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "support",
+  "name": [
+   "Ask support to add a company",
+   "طلب إضافة شركة عبر الدعم"
+  ],
+  "about": [
+   "Missing company, ticket, admin answer, resolved",
+   "شركة غير موجودة، تذكرة، رد المدير، الحل"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-NoCompany",
+    "go": "Shared-Missing",
+    "text": [
+     "The company is not in Masar. Ask to add it.",
+     "الشركة غير موجودة في مسار. طلب إضافتها."
+    ]
+   },
+   {
+    "screen": "Shared-Missing",
+    "go": "Shared-TicketSent",
+    "text": [
+     "Send the details of the company.",
+     "إرسال بيانات الشركة."
+    ]
+   },
+   {
+    "screen": "Shared-TicketSent",
+    "go": "call:myticket",
+    "text": [
+     "View the ticket.",
+     "عرض التذكرة."
+    ]
+   },
+   {
+    "screen": "Shared-TicketNew",
+    "text": [
+     "Lina follows the answer here.",
+     "تتابع لينا الرد هنا."
+    ]
+   },
+   {
+    "role": "admin",
+    "screen": "Admin-Tickets",
+    "go": "call:admticket",
+    "text": [
+     "The administrator opens the ticket.",
+     "يفتح المدير التذكرة."
+    ]
+   },
+   {
+    "screen": "Admin-MissingNew",
+    "go": "Admin-InviteCompany",
+    "text": [
+     "Invite the company to register. You can also write an answer.",
+     "دعوة الشركة للتسجيل. يمكن أيضًا كتابة رد."
+    ]
+   },
+   {
+    "screen": "Admin-InviteCompany",
+    "go": "call:admticket+sent",
+    "text": [
+     "Send the invitation. The student is not named.",
+     "إرسال الدعوة دون ذكر اسم الطالبة."
+    ]
+   },
+   {
+    "screen": "Admin-MissingNew",
+    "go": "Admin-ResolveMissing",
+    "text": [
+     "The company was verified later. Mark the ticket as resolved.",
+     "تم توثيق الشركة لاحقًا. وضع علامة تم الحل."
+    ]
+   },
+   {
+    "screen": "Admin-ResolveMissing",
+    "go": "Admin-Tickets+resolved!tk=done",
+    "text": [
+     "Send the last answer.",
+     "إرسال الرد الأخير."
+    ]
+   },
+   {
+    "screen": "Admin-Tickets",
+    "text": [
+     "The ticket leaves the open list.",
+     "تخرج التذكرة من القائمة المفتوحة."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Shared-Tickets",
+    "go": "call:myticket",
+    "text": [
+     "Lina opens the resolved ticket.",
+     "تفتح لينا التذكرة المحلولة."
+    ]
+   },
+   {
+    "screen": "Shared-TicketResolved",
+    "text": [
+     "The answer and the new status are here.",
+     "يظهر الرد والحالة الجديدة هنا."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "complete",
+  "name": [
+   "Complete and archive a training",
+   "إنهاء التدريب وأرشفته"
+  ],
+  "about": [
+   "Final report, final approval, archive, student history",
+   "التقرير النهائي، الموافقة النهائية، الأرشيف، السجل"
+  ],
+  "steps": [
+   {
+    "role": "student",
+    "screen": "Student-HomeFinishing",
+    "go": "nav:train",
+    "text": [
+     "All 160 hours are done. Open the training.",
+     "اكتملت الساعات 160. فتح التدريب."
+    ]
+   },
+   {
+    "screen": "Student-Finishing",
+    "go": "Student-Submit",
+    "text": [
+     "The final report is the last requirement.",
+     "التقرير النهائي هو آخر المتطلبات."
+    ]
+   },
+   {
+    "screen": "Student-Submit",
+    "go": [
+     "attach",
+     "call:sendreport"
+    ],
+    "text": [
+     "Choose the file, then send it.",
+     "اختيار الملف ثم إرساله."
+    ]
+   },
+   {
+    "screen": "Student-FinishingSent",
+    "text": [
+     "Sami has approved the report. Rania is next.",
+     "اعتمد سامي التقرير، والدور على رانيا."
+    ]
+   },
+   {
+    "role": "usup",
+    "screen": "Supervisor-Queue",
+    "go": "call:ureview",
+    "text": [
+     "Open the final report.",
+     "فتح التقرير النهائي."
+    ]
+   },
+   {
+    "screen": "Supervisor-ReviewFirst",
+    "go": "Supervisor-Final",
+    "text": [
+     "Approve the final report.",
+     "الموافقة على التقرير النهائي."
+    ]
+   },
+   {
+    "screen": "Supervisor-Final",
+    "text": [
+     "All documents are approved now.",
+     "اعتُمدت كل الوثائق الآن."
+    ]
+   },
+   {
+    "role": "ucoord",
+    "screen": "Coordinator-Active",
+    "go": "Coordinator-Finish",
+    "text": [
+     "The training of Lina is ready to complete. Open it.",
+     "تدريب لينا جاهز للإنهاء. فتح التدريب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Finish",
+    "go": "Coordinator-Complete",
+    "text": [
+     "Hours and documents are approved. Complete the training.",
+     "الساعات والوثائق معتمدة. إنهاء التدريب."
+    ]
+   },
+   {
+    "screen": "Coordinator-Complete",
+    "go": "Coordinator-Archive+completed!fin=1",
+    "text": [
+     "Confirm. After this, nothing can change.",
+     "التأكيد. لا يمكن تغيير شيء بعد ذلك."
+    ]
+   },
+   {
+    "screen": "Coordinator-Archive",
+    "go": "call:arch1",
+    "text": [
+     "The training is in the archive. Open it.",
+     "انتقل التدريب إلى الأرشيف. فتحه."
+    ]
+   },
+   {
+    "screen": "Coordinator-Archived",
+    "text": [
+     "The record is read-only.",
+     "السجل للقراءة فقط."
+    ]
+   },
+   {
+    "role": "student",
+    "screen": "Student-HomeDone",
+    "go": "Student-History",
+    "text": [
+     "Lina is told that the training is completed. Open the history.",
+     "يصل خبر اكتمال التدريب إلى لينا. فتح السجل."
+    ]
+   },
+   {
+    "screen": "Student-History",
+    "go": "Student-Archived",
+    "text": [
+     "Open the completed training.",
+     "فتح التدريب المكتمل."
+    ]
+   },
+   {
+    "screen": "Student-Archived",
+    "text": [
+     "Lina keeps read-only access to the hours, documents and result.",
+     "تبقى الساعات والوثائق والنتيجة متاحة للينا للقراءة فقط."
+    ]
+   }
+  ]
+ }
+]

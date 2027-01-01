@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Masar"
+description = "Bilingual (Arabic and English) university field training management platform for students, university coordinators and supervisors, company coordinators and supervisors, and platform administrators."
+version = "1.0.0"
+id = "artifacts/masar"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18100
+
+[services.development]
+run = "pnpm --filter @workspace/masar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/masar", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/masar/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18100"
+BASE_PATH = "/"
