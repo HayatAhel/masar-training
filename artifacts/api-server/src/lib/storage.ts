@@ -1,21 +1,105 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { Readable } from "node:stream";
 import type { Response } from "express";
-import { objectStorageClient } from "./objectStorage";
 import { fail, HttpError } from "./http";
 import { logger } from "./logger";
 
-/** Private file storage. App Storage when configured; a local folder in development only. */
-const dir = () => process.env.PRIVATE_OBJECT_DIR;
-const local = path.resolve(process.cwd(), ".data/uploads");
+/** Supabase private bucket. All file access remains behind the Masar API. */
+export const PRIVATE_STORAGE_BUCKET = "masar-private-files";
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-function gcs(key: string) {
-  const [bucket, ...rest] = dir()!.replace(/^\//, "").split("/");
-  return objectStorageClient.bucket(bucket!).file([...rest, key].filter(Boolean).join("/"));
+const validObjectKey = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+class StorageProviderError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+function config() {
+  const rawUrl = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!rawUrl || !secret) fail(503, "storage_unavailable", "Private file storage is not configured for this environment.");
+  let url: URL;
+  try { url = new URL(rawUrl!); } catch { return fail(503, "storage_unavailable", "Private file storage has an invalid project URL."); }
+  if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co")
+    || url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash) {
+    return fail(503, "storage_unavailable", "Private file storage has an invalid project URL.");
+  }
+  return { base: url.origin, secret: secret! };
+}
+
+function objectUrl(key: string, mode: "upload" | "authenticated") {
+  if (!validObjectKey.test(key)) fail(503, "storage_failed", "The stored file reference is invalid.");
+  const { base } = config();
+  const route = mode === "authenticated" ? "object/authenticated" : "object";
+  return `${base}/storage/v1/${route}/${encodeURIComponent(PRIVATE_STORAGE_BUCKET)}/${encodeURIComponent(key)}`;
+}
+
+function storageHeaders(secret: string, extra?: Record<string, string>) {
+  return { apikey: secret, Authorization: `Bearer ${secret}`, ...extra };
+}
+
+async function checkStorageResponse(response: globalThis.Response, operation: string) {
+  if (response.ok) return;
+  const detail = (await response.text().catch(() => "")).slice(0, 500);
+  const message = detail || `Supabase Storage returned HTTP ${response.status}.`;
+  logger.error({ operation, providerStatus: response.status, providerMessage: message }, "Supabase private storage request failed");
+  throw new StorageProviderError(response.status, message);
+}
+let privateBucketVerifiedUntil = 0;
+let privateBucketCheck: Promise<void> | null = null;
+export async function verifyPrivateBucket() {
+  const { base, secret } = config();
+  if (Date.now() < privateBucketVerifiedUntil) return;
+  privateBucketCheck ??= (async () => {
+    const response = await fetch(`${base}/storage/v1/bucket/${encodeURIComponent(PRIVATE_STORAGE_BUCKET)}`, {
+      headers: storageHeaders(secret),
+      signal: AbortSignal.timeout(15_000),
+    });
+    await checkStorageResponse(response, "bucket check");
+    const bucket = await response.json() as { public?: boolean };
+    if (bucket.public !== false) {
+      fail(503, "storage_bucket_public", "The configured Supabase bucket must be private.");
+    }
+    privateBucketVerifiedUntil = Date.now() + 60_000;
+  })();
+  try { await privateBucketCheck; }
+  catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw storageError(error, "bucket check");
+  } finally { privateBucketCheck = null; }
+}
+
+async function uploadObject(key: string, bytes: Buffer, contentType: string) {
+  const { secret } = config();
+  const response = await fetch(objectUrl(key, "upload"), {
+    method: "POST",
+    headers: storageHeaders(secret, { "Content-Type": contentType, "x-upsert": "false" }),
+    body: bytes,
+    signal: AbortSignal.timeout(30_000),
+  });
+  await checkStorageResponse(response, "upload");
+}
+
+/** Adds a deterministic demo object only when it does not already exist. */
+export async function ensureSeedObject(key: string, bytes: Buffer, contentType: string) {
+  storageReady();
+  await verifyPrivateBucket();
+  const { secret } = config();
+  const response = await fetch(objectUrl(key, "authenticated"), {
+    method: "HEAD",
+    headers: storageHeaders(secret),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.ok) return;
+  if (response.status !== 404) await checkStorageResponse(response, "seed object check");
+  try { await uploadObject(key, bytes, contentType); }
+  catch (error) {
+    // A concurrent repeat seed may have uploaded the same deterministic object.
+    if (error instanceof StorageProviderError && error.status === 409) return;
+    throw storageError(error, "seed upload");
+  }
 }
 export function storageReady() {
-  if (!dir() && process.env.NODE_ENV === "production") fail(503, "storage_unavailable", "File storage is not configured yet.");
+  config();
 }
 
 const KINDS: Record<string, { type: string; magic: number[] }> = {
@@ -61,16 +145,23 @@ function validContents(ext: string, bytes: Buffer) {
 }
 
 function storageError(error: unknown, operation: string): HttpError {
-  logger.error({ operation, err: error }, "Private file storage operation failed");
-  const message = error instanceof Error ? error.message : "";
-  const code = /not found|no such object|does not exist/i.test(message) ? "stored_file_missing" : "storage_failed";
+  if (!(error instanceof StorageProviderError)) logger.error({ operation, err: error }, "Supabase private storage operation failed");
+  let code = "storage_failed";
+  if (error instanceof StorageProviderError) {
+    if (operation.startsWith("download") && error.status === 404) code = "stored_file_missing";
+    else if (operation === "bucket check" && error.status === 404) code = "storage_bucket_missing";
+    else if (error.status === 401 || error.status === 403) code = "storage_credentials_invalid";
+    else if (["upload", "seed upload", "write"].includes(operation) && (error.status === 400 || error.status === 413)) code = "storage_rejected_file";
+    else if (error.status >= 500 || error.status === 429) code = "storage_temporarily_unavailable";
+  } else if (error instanceof TypeError || (error instanceof Error && /timeout|fetch/i.test(error.name + error.message))) {
+    code = "storage_temporarily_unavailable";
+  }
   return new HttpError(503, code, "Private file storage could not complete the request.");
 }
 
 /** Validates type by extension and file signature, then stores under an unguessable key. */
 export async function store(file: Express.Multer.File | undefined, allowed = ["pdf", "doc", "docx", "png", "jpg", "jpeg"]): Promise<Stored> {
   if (!file || !file.size) return fail(400, "file_missing");
-  storageReady();
   if (file.size > MAX_UPLOAD_BYTES || file.buffer.length > MAX_UPLOAD_BYTES) return fail(413, "file_too_large");
   const name = file.originalname.normalize("NFC").replace(/[\\/\0\r\n"<>:*?|]/g, "_").slice(-180);
   const ext = name.split(".").pop()!.toLowerCase();
@@ -80,10 +171,11 @@ export async function store(file: Express.Multer.File | undefined, allowed = ["p
   const mimeAllowed = !file.mimetype || file.mimetype === "application/octet-stream" || file.mimetype.toLowerCase() === kind?.type;
   const ok = kind && extensionAllowed && mimeAllowed && validContents(ext, file.buffer);
   if (!ok) return fail(400, "file_type", "This file type is not accepted.");
+  storageReady();
+  await verifyPrivateBucket();
   const key = randomUUID();
   try {
-    if (dir()) await gcs(key).save(file.buffer, { contentType: kind.type, resumable: false, metadata: { cacheControl: "private, no-store" } });
-    else { await mkdir(local, { recursive: true }); await writeFile(path.join(local, key), file.buffer, { flag: "wx" }); }
+    await uploadObject(key, file.buffer, kind.type);
   } catch (error) {
     await discardStored({ key, name, type: kind.type, size: file.size });
     throw storageError(error, "write");
@@ -107,10 +199,15 @@ export async function storeMany(files: Express.Multer.File[], allowed?: string[]
 export async function discardStored(files: Stored | Stored[]) {
   for (const file of Array.isArray(files) ? files : [files]) {
     try {
-      if (dir()) await gcs(file.key).delete({ ignoreNotFound: true });
-      else await unlink(path.join(local, path.basename(file.key))).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error;
+      if (!validObjectKey.test(file.key)) continue;
+      const { base, secret } = config();
+      const response = await fetch(`${base}/storage/v1/object/${encodeURIComponent(PRIVATE_STORAGE_BUCKET)}`, {
+        method: "DELETE",
+        headers: storageHeaders(secret, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefixes: [file.key] }),
+        signal: AbortSignal.timeout(15_000),
       });
+      if (response.status !== 404) await checkStorageResponse(response, "delete");
     } catch (error) {
       logger.error({ operation: "delete", err: error }, "Could not remove an uncommitted private file");
     }
@@ -129,29 +226,24 @@ export async function withStored<T>(files: Stored | Stored[], commit: () => Prom
 /** Streams a file through the API after the caller has checked permission. No public URLs exist. */
 export async function send(res: Response, key: string, name: string, type: string) {
   storageReady();
-  res.set({ "Content-Type": type, "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
-  if (dir()) {
-    const file = gcs(key);
-    try {
-      const [exists] = await file.exists();
-      if (!exists) return fail(503, "stored_file_missing", "The private file is missing from storage.");
-    } catch (error) {
-      if (error instanceof HttpError) throw error;
-      throw storageError(error, "read");
-    }
-    file.createReadStream()
-      .on("error", (error) => {
-        const failure = storageError(error, "stream");
-        if (res.headersSent) res.destroy(error);
-        else res.status(failure.status).json({ code: failure.code, error: failure.message });
-      })
-      .pipe(res);
-  } else {
-    try {
-      res.end(await readFile(path.join(local, path.basename(key))));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return fail(503, "stored_file_missing", "The private file is missing from storage.");
-      throw storageError(error, "read");
-    }
+  try {
+    await verifyPrivateBucket();
+    const { secret } = config();
+    const response = await fetch(objectUrl(key, "authenticated"), {
+      headers: storageHeaders(secret),
+      signal: AbortSignal.timeout(30_000),
+    });
+    await checkStorageResponse(response, "download");
+    if (!response.body) throw new Error("Supabase Storage returned an empty download stream.");
+    res.set({ "Content-Type": type, "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+    const stream = Readable.fromWeb(response.body);
+    stream.on("error", (error) => {
+      const failure = storageError(error, "download stream");
+      if (res.headersSent) res.destroy(error);
+      else res.status(failure.status).json({ code: failure.code, error: failure.message });
+    }).pipe(res);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw storageError(error, "download");
   }
 }

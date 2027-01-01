@@ -1,2 +1,3 @@
 - [Masar dev instrumentation](masar-dev-instrumentation.md) — Cartographer metadata injection can break generic TSX component syntax; inspect transforms before changing valid JSX.
 - [Masar document recurrence](masar-document-recurrence.md) — Use simple recurring-document schedules; do not add partial-period calculations or catch-up reports.
+- [Masar storage policy](masar-storage-policy.md) — Keep file storage on Supabase Free with a private bucket; do not enable paid storage or upgrades.

@@ -1,9 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { pool } from "@workspace/db";
 import { checkPassword, hashPassword } from "../lib/auth";
+import { ensureSeedObject } from "../lib/storage";
 
 type Account = {
   id: string;
@@ -175,9 +173,6 @@ const accounts: Account[] = [
 ];
 
 const mode = process.argv[2];
-const apiServerRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const uploadDirectory = path.join(apiServerRoot, ".data", "uploads");
-
 function assertDevelopmentOnly() {
   if (mode !== "--development-seed" && mode !== "--development-verify" && mode !== "--development-test-documents") {
     throw new Error("Run only with a package development seed, login verification, or document regression command.");
@@ -224,15 +219,14 @@ function makePdf(title: string) {
   return Buffer.from(pdf, "ascii");
 }
 
-async function writeLocalFixtures() {
-  await mkdir(uploadDirectory, { recursive: true });
+async function ensureSeedObjects() {
   const docs = [
     [ID.documentFiles.trainingPlan, "fictional-training-plan.pdf", "Fictional training plan"],
     [ID.documentFiles.journal, "fictional-monthly-journal.pdf", "Fictional monthly progress journal"],
     [ID.documentFiles.deliverable, "fictional-project-deliverable.pdf", "Fictional project deliverable"],
   ] as const;
   for (const [id, , title] of docs) {
-    await writeFile(path.join(uploadDirectory, id), makePdf(title));
+    await ensureSeedObject(id, makePdf(title), "application/pdf");
   }
 }
 
@@ -609,7 +603,7 @@ async function addReview(c: import("pg").PoolClient, values: {
 }
 
 async function seed() {
-  await writeLocalFixtures();
+  await ensureSeedObjects();
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
