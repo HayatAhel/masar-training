@@ -85,15 +85,15 @@ export async function people(id: string, c?: Conn): Promise<People> {
   return { student: r.student, university: r.university, company: r.company, uniSup: r.uni_sup, coSup: r.co_sup, uniCoords: await coordinators(r.university, c), coCoords: await coordinators(r.company, c) };
 }
 export type Audience = "student" | "uniCoords" | "coCoords" | "uniSup" | "coSup";
-/** Notifies each audience with a link that works in its own role. */
-export async function notifyPlacement(c: Conn | undefined, id: string, to: Audience[], type: string, params: Record<string, string> = {}) {
+/** Notifies each audience with a role-safe link; an exact record link may be supplied. */
+export async function notifyPlacement(c: Conn | undefined, id: string, to: Audience[], type: string, params: Record<string, string> = {}, linkOverride?: string) {
   const p = await people(id, c);
   const links: Record<Audience, string> = { student: "/training", uniCoords: `/placements/${id}`, coCoords: `/trainees/${id}`, uniSup: `/students/${id}`, coSup: `/trainees/${id}` };
   const row = await one(sql`SELECT su.display_name AS student, o.name AS company FROM training_placements p JOIN student_profiles sp ON sp.id = p.student_profile_id
     JOIN users su ON su.id = sp.user_id JOIN organizations o ON o.id = p.company_id WHERE p.id = ${id}`, c);
   for (const who of to) {
     const ids = p[who];
-    await notify(c, Array.isArray(ids) ? ids : [ids], type, links[who], { student: row.student, company: row.company, ...params });
+    await notify(c, Array.isArray(ids) ? ids : [ids], type, linkOverride ?? links[who], { student: row.student, company: row.company, ...params });
   }
 }
 export async function event(c: Conn | undefined, id: string, type: string, actor: string | null, orgId: string | null = null, reason: string | null = null) {

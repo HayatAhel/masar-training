@@ -9,6 +9,7 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "seed:development": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-seed",
     "verify:development-logins": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-verify",
+    "test:development-documents": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-test-documents",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

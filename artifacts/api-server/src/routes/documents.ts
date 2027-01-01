@@ -52,7 +52,9 @@ signed(r, api.documents.submit, async ({ actor, params, files }) => {
       ?? (await one(sql`INSERT INTO document_submissions(obligation_id, submitted_by_user_id) VALUES (${row.id}, ${actor.userId}) RETURNING id`, c))!;
     await all(sql`INSERT INTO submission_versions(submission_id, version_number, object_key, original_filename, content_type, file_size_bytes, uploaded_by_user_id)
       VALUES (${s.id}, (SELECT COALESCE(max(version_number), 0) + 1 FROM submission_versions WHERE submission_id = ${s.id}), ${f.key}, ${f.name}, ${f.type}, ${f.size}, ${actor.userId})`, c);
-    for (const reviewer of row.reviewers as string[]) await notifyPlacement(c, row.placement_id, [REVIEWER_AUDIENCE[reviewer]!], "document_submitted", { title: row.title });
+    for (const reviewer of row.reviewers as string[]) {
+      await notifyPlacement(c, row.placement_id, [REVIEWER_AUDIENCE[reviewer]!], "document_submitted", { title: row.title }, `/documents/${row.id}`);
+    }
   });
 });
 
