@@ -4,7 +4,7 @@ import { api, type OrgRole, type RequirementVersion, type RequirementSetRow } fr
 import { all, one, sql, tx, type Conn } from "../lib/db";
 import { signed, fail, notFound, conflict } from "../lib/http";
 import { newToken, rateLimit, requireRole, revokeSessions, sha256, type Actor } from "../lib/auth";
-import { sendMail } from "../lib/mail";
+import { isMailConfigured, sendMail } from "../lib/mail";
 import { audit, coordinators, notify } from "../lib/events";
 import { COMMITTED, TERMINAL, event, placementRows, summary, syncLifecycle } from "../lib/placements";
 import { store } from "../lib/storage";
@@ -42,6 +42,7 @@ signed(r, api.admin.verification, async ({ actor, params }) => {
 });
 signed(r, api.admin.decideVerification, async ({ actor, params, body }) => {
   admin(actor);
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   if (body.decision !== "approved" && !body.notes) fail(400, "reason_required");
   const mail = await tx(async (c) => {
     const x = await one(sql`${verificationSql} WHERE q.id = ${params.id} FOR UPDATE OF q`, c);
@@ -121,6 +122,7 @@ export async function invite(c: Conn | undefined, actor: Actor, type: "student" 
 signed(r, api.staff.invite, async ({ actor, body }) => {
   const role = body.roles[0]!;
   ownRole(actor, role);
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   await rateLimit(`invite:${actor.userId}`, 300, 60);
   const email = body.email.toLowerCase();
   if (await one(sql`SELECT 1 FROM organization_members m JOIN users u ON u.id = m.user_id JOIN role_assignments ra ON ra.membership_id = m.id AND ra.revoked_at IS NULL
@@ -233,6 +235,7 @@ signed(r, api.university.registrations, async ({ actor }) => {
 });
 signed(r, api.university.decideRegistration, async ({ actor, params, body }) => {
   uni(actor);
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   if (!body.approve && !body.reason) fail(400, "reason_required");
   const mail = await tx(async (c) => {
     const q = await one(sql`SELECT q.*, u.email FROM student_registration_requests q JOIN users u ON u.id = q.user_id WHERE q.id = ${params.id} AND q.university_id = ${actor.orgId} FOR UPDATE OF q`, c);
@@ -260,6 +263,7 @@ signed(r, api.university.invitations, async ({ actor }) => {
 });
 signed(r, api.university.invite, async ({ actor, body }) => {
   uni(actor);
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   await rateLimit(`invite-bulk:${actor.userId}`, 20, 60);
   if (body.majorId && !(await one(sql`SELECT 1 FROM majors WHERE id = ${body.majorId} AND university_id = ${actor.orgId} AND status = 'active'`))) fail(400, "invalid_input");
   const skipped: { email: string; reason: string }[] = [];

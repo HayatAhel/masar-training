@@ -6,7 +6,7 @@ import {
   assertAcceptablePassword, checkPassword, endSession, hashPassword, loadContexts, newToken, rateLimit,
   revokeSessions, sessionToken, sha256, startSession,
 } from "../lib/auth";
-import { sendMail } from "../lib/mail";
+import { canSendMail, isMailConfigured, sendMail } from "../lib/mail";
 import { audit, coordinators, notify } from "../lib/events";
 
 const r = Router();
@@ -72,7 +72,7 @@ open(r, api.auth.forgot, async ({ body, req }) => {
   await rateLimit(`forgot:${body.email.toLowerCase()}`, 3, 60);
   await rateLimit(`forgot-ip:${req.ip}`, 20, 60);
   const u = await one(sql`SELECT id, email FROM users WHERE email_normalized = ${body.email.toLowerCase()} AND status = 'active' AND password_hash IS NOT NULL`);
-  if (u) await sendMail(u.email, "reset", `/reset?token=${await issueToken(u.id, "password_recovery", 1)}`);
+  if (u && canSendMail()) await sendMail(u.email, "reset", `/reset?token=${await issueToken(u.id, "password_recovery", 1)}`);
 });
 
 /** Used by both "reset password" and first-time activation. */
@@ -123,6 +123,7 @@ open(r, api.public.universities, async () => {
 });
 
 open(r, api.public.registerOrganization, async ({ body, req }) => {
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   await rateLimit(`register-ip:${req.ip}`, 10, 60);
   const contact = body.contactEmail.toLowerCase();
   const done = await tx(async (c) => {
@@ -149,6 +150,7 @@ open(r, api.public.registerOrganization, async ({ body, req }) => {
 });
 
 open(r, api.public.registerStudent, async ({ body, req }) => {
+  if (process.env.NODE_ENV === "production" && !isMailConfigured()) fail(503, "email_unavailable", "Email delivery is not configured.");
   await rateLimit(`register-ip:${req.ip}`, 10, 60);
   const uni = await one(sql`SELECT o.approved_email_domain FROM organizations o JOIN majors m ON m.university_id = o.id AND m.id = ${body.majorId} AND m.status = 'active'
     WHERE o.id = ${body.universityId} AND o.verification_status = 'approved' AND o.status = 'active'`);

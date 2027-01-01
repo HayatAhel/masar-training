@@ -51,6 +51,10 @@ app.use((err: Error & { code?: string; constraint?: string; status?: number }, r
   // Rules enforced by database triggers.
   if (err.code === "P0001") { res.status(409).json({ code: "rule", error: err.message }); return; }
   if (err.code === "23514" || err.code === "23503" || err.code === "22P02") { res.status(400).json({ code: "invalid_input", error: "Invalid input" }); return; }
+  if (err.status === 503 && (err.code === "email_unavailable" || err.code === "email_delivery_failed")) {
+    res.status(503).json({ code: err.code, error: "Email service is unavailable" });
+    return;
+  }
   if (err.status && err.status < 500) { res.status(err.status).json({ code: "invalid_input", error: "Invalid request" }); return; }
   req.log.error({ err }, "Unhandled error");
   res.status(500).json({ code: "server_error", error: "Server error" });

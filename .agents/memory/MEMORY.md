@@ -1,0 +1,1 @@
+- [Masar dev instrumentation](masar-dev-instrumentation.md) — Cartographer metadata injection can break generic TSX component syntax; inspect transforms before changing valid JSX.
