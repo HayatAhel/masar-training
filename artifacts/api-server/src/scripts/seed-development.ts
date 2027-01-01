@@ -353,10 +353,21 @@ async function addRequirement(c: import("pg").PoolClient, values: {
   reviewers: string[]; submitter?: string;
 }) {
   const existing = await c.query(
-    "SELECT id FROM training_requirements WHERE id=$1",
+    `SELECT requirement_set_version_id,title,recurrence::text AS recurrence,
+            required_reviewer_types::text[] AS reviewers
+     FROM training_requirements WHERE id=$1`,
     [values.id],
   );
-  if (existing.rowCount) return;
+  if (existing.rows[0]) {
+    const found = existing.rows[0];
+    if (
+      found.requirement_set_version_id !== values.versionId
+      || found.title !== values.title
+      || found.recurrence !== values.recurrence
+      || [...found.reviewers].sort().join(",") !== [...values.reviewers].sort().join(",")
+    ) throw new Error(`Existing training requirement conflicts with fixture identity: ${values.id}`);
+    return;
+  }
   const version = await c.query(
     "SELECT status FROM requirement_set_versions WHERE id=$1",
     [values.versionId],
@@ -364,10 +375,11 @@ async function addRequirement(c: import("pg").PoolClient, values: {
   if (version.rows[0]?.status !== "draft") {
     throw new Error(`Cannot add missing requirement ${values.id} to a non-draft version.`);
   }
-  const dueExpression = values.due === "yesterday" ? "CURRENT_DATE - 1"
-    : values.due === "week" ? "CURRENT_DATE + 7"
-    : values.due === "quarter" ? "CURRENT_DATE + 90"
-    : values.due === "fortnight" ? "CURRENT_DATE + 14" : "NULL";
+  const businessDate = "(now() AT TIME ZONE 'Asia/Amman')::date";
+  const dueExpression = values.due === "yesterday" ? `${businessDate} - 1`
+    : values.due === "week" ? `${businessDate} + 7`
+    : values.due === "quarter" ? `${businessDate} + 90`
+    : values.due === "fortnight" ? `${businessDate} + 14` : "NULL";
   await c.query(
     `INSERT INTO training_requirements(
        id,requirement_set_version_id,title,description,requirement_kind,is_mandatory,
@@ -375,7 +387,7 @@ async function addRequirement(c: import("pg").PoolClient, values: {
        requires_university_review,requires_company_review,required_reviewer_types,instructions
      ) VALUES (
        $1,$2,$3,'Fictional example requirement','document',true,$4::requirement_recurrence,1,
-       ${dueExpression},${values.dayOfMonth ? "EXTRACT(DAY FROM CURRENT_DATE)::smallint" : "NULL"},
+        ${dueExpression},${values.dayOfMonth ? `EXTRACT(DAY FROM ${businessDate})::smallint` : "NULL"},
        $5::submitter_type,$6,$7,$8::reviewer_type[],'Fictional development-only testing content.'
      ) ON CONFLICT (id) DO NOTHING`,
     [values.id, values.versionId, values.title, values.recurrence, values.submitter ?? "student",
@@ -428,12 +440,13 @@ async function addPlacement(c: import("pg").PoolClient, values: {
   sourceApplicationId?: string;
   plannedStartOffsetDays?: number;
 }) {
+  const businessDate = "(now() AT TIME ZONE 'Asia/Amman')::date";
   await c.query(
     `INSERT INTO training_placements(
        id,student_profile_id,company_id,requirement_set_version_id,status,
        planned_start_date,planned_end_date,source_application_id,student_note
      ) VALUES (
-       $1,$2,$3,$4,$5::placement_status,CURRENT_DATE + $7,CURRENT_DATE + 180,$6,
+       $1,$2,$3,$4,$5::placement_status,${businessDate} + $7::integer,${businessDate} + 180,$6,
        'Fictional development seed placement.'
      ) ON CONFLICT (id) DO NOTHING`,
     [values.id, values.studentId, ID.company, values.versionId, values.status ?? "pending_company_approval", values.sourceApplicationId ?? null, values.plannedStartOffsetDays ?? 14],
@@ -807,6 +820,30 @@ async function seed() {
       reviewerId: ID.users.universitySupervisor, reviewerType: "university_supervisor",
       decision: "approved", comments: "Fictional university review complete.",
     });
+    const documentStates = await c.query(
+      `SELECT tr.id,ob.status::text AS obligation_status,ds.status::text AS submission_status,
+              ob.due_date < (now() AT TIME ZONE 'Asia/Amman')::date AS is_overdue
+       FROM document_obligations ob
+       JOIN training_requirements tr ON tr.id=ob.training_requirement_id
+       LEFT JOIN document_submissions ds ON ds.obligation_id=ob.id
+       WHERE ob.placement_id=$1 AND ob.occurrence_number=1 AND tr.id=ANY($2::uuid[])`,
+      [ID.placements.activeOne, [
+        ID.requirements.trainingPlan,
+        ID.requirements.monthlyJournal,
+        ID.requirements.deliverable,
+        ID.requirements.overdueChecklist,
+      ]],
+    );
+    const byRequirement = new Map(documentStates.rows.map((row: {
+      id: string; obligation_status: string; submission_status: string | null; is_overdue: boolean;
+    }) => [row.id, row]));
+    if (
+      byRequirement.get(ID.requirements.trainingPlan)?.submission_status !== "submitted_under_review"
+      || byRequirement.get(ID.requirements.monthlyJournal)?.submission_status !== "revision_requested"
+      || byRequirement.get(ID.requirements.deliverable)?.submission_status !== "approved"
+      || byRequirement.get(ID.requirements.overdueChecklist)?.obligation_status !== "not_submitted"
+      || byRequirement.get(ID.requirements.overdueChecklist)?.is_overdue !== true
+    ) throw new Error("Seeded document obligations did not reach the expected workflow states.");
     await c.query("COMMIT");
   } catch (error) {
     await c.query("ROLLBACK");
@@ -814,8 +851,8 @@ async function seed() {
   } finally {
     c.release();
   }
-  process.stdout.write("Development seed complete. Existing rows were preserved; fixture rows are stable across reruns.\\n");
-  for (const account of accounts) process.stdout.write(`${account.role}\\t${account.email}\\t${account.password}\\n`);
+  process.stdout.write("Development seed complete. Existing rows were preserved; fixture rows are stable across reruns.\n");
+  for (const account of accounts) process.stdout.write(`${account.role}\t${account.email}\t${account.password}\n`);
 }
 
 function parseResponseCookie(response: Response) {
@@ -847,7 +884,7 @@ async function verifyLogins() {
       if (!me.contexts?.some((context) => context.role === account.role)) {
         throw new Error(`Authenticated account is missing role ${account.role}.`);
       }
-      process.stdout.write(`PASS ${account.role} ${account.email}\\n`);
+      process.stdout.write(`PASS ${account.role} ${account.email}\n`);
     } finally {
       if (cookie) {
         await fetch(`${origin}/api/auth/logout`, {
@@ -859,7 +896,7 @@ async function verifyLogins() {
       }
     }
   }
-  process.stdout.write(`Verified ${accounts.length} test accounts through the running API login and session endpoints.\\n`);
+  process.stdout.write(`Verified ${accounts.length} test accounts through the running API login and session endpoints.\n`);
 }
 
 assertDevelopmentOnly();

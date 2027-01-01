@@ -1,1 +1,2 @@
 - [Masar dev instrumentation](masar-dev-instrumentation.md) — Cartographer metadata injection can break generic TSX component syntax; inspect transforms before changing valid JSX.
+- [Masar document recurrence](masar-document-recurrence.md) — Use simple recurring-document schedules; do not add partial-period calculations or catch-up reports.
