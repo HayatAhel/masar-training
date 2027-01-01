@@ -7,6 +7,8 @@
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
+    "seed:development": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-seed",
+    "verify:development-logins": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-verify",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
