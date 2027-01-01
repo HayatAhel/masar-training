@@ -1029,7 +1029,18 @@ async function testDevelopmentDocumentWorkflow() {
     const student = await sessionFor(studentOne);
     const supervisor = await sessionFor(universitySupervisor);
     const company = await sessionFor(companySupervisor);
-    const safety = requireDoc(await docRows(student, ID.placements.documentQa), "Safety checklist");
+    let safety = requireDoc(await docRows(student, ID.placements.documentQa), "Safety checklist");
+    if (!safety.canSubmit && ["under_review", "resubmitted"].includes(safety.state)) {
+      const pendingDetail = await documentTestRequest(supervisor, `/documents/${safety.id}`);
+      const pendingVersion = (pendingDetail.data as any)?.versions?.find((v: Record<string, any>) => v.current);
+      assert(pendingDetail.data?.canReview && pendingVersion,
+        "The QA student has a pending safety document but its assigned supervisor cannot review it.");
+      await documentTestRequest(supervisor, `/documents/${safety.id}/review`, {
+        method: "POST",
+        body: { versionId: pendingVersion.id, decision: "revision_requested", comments: "Restore the fictional QA submission case for repeat testing." },
+      });
+      safety = requireDoc(await docRows(student, ID.placements.documentQa), "Safety checklist");
+    }
     assert(safety.canSubmit && ["not_submitted", "revision_requested"].includes(safety.state),
       `The dedicated QA student's safety checklist is not submittable (state ${String(safety.state)}, canSubmit ${String(safety.canSubmit)}).`);
     const oldNotifications = new Set((await notifications(supervisor)).map((n) => n.id));
@@ -1042,7 +1053,7 @@ async function testDevelopmentDocumentWorkflow() {
     const current = detail?.versions?.find((v: Record<string, any>) => v.current);
     assert(detail?.canReview && current, "The supervisor could not open the submitted document's current version.");
     const file = await documentTestRequest(supervisor, `/files/submission/${current.id}`);
-    assert(file.response.headers.get("content-type") === "application/pdf",
+    assert(file.response.headers.get("content-type")?.toLowerCase().startsWith("application/pdf"),
       "The supervisor's current document version did not download as a PDF.");
     const fileBytes = Buffer.from(await file.response.arrayBuffer());
     assert(fileBytes.subarray(0, 4).toString() === "%PDF", "The downloaded current version is not a valid PDF.");

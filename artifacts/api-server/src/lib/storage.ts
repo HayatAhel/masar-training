@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import type { Response } from "express";
 import { fail, HttpError } from "./http";
 import { logger } from "./logger";
@@ -68,11 +69,11 @@ export async function verifyPrivateBucket() {
   } finally { privateBucketCheck = null; }
 }
 
-async function uploadObject(key: string, bytes: Buffer, contentType: string) {
+async function uploadObject(key: string, bytes: Buffer, contentType: string, upsert = false) {
   const { secret } = config();
   const response = await fetch(objectUrl(key, "upload"), {
     method: "POST",
-    headers: storageHeaders(secret, { "Content-Type": contentType, "x-upsert": "false" }),
+    headers: storageHeaders(secret, { "Content-Type": contentType, "x-upsert": String(upsert) }),
     body: bytes,
     signal: AbortSignal.timeout(30_000),
   });
@@ -83,15 +84,7 @@ async function uploadObject(key: string, bytes: Buffer, contentType: string) {
 export async function ensureSeedObject(key: string, bytes: Buffer, contentType: string) {
   storageReady();
   await verifyPrivateBucket();
-  const { secret } = config();
-  const response = await fetch(objectUrl(key, "authenticated"), {
-    method: "HEAD",
-    headers: storageHeaders(secret),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (response.ok) return;
-  if (response.status !== 404) await checkStorageResponse(response, "seed object check");
-  try { await uploadObject(key, bytes, contentType); }
+  try { await uploadObject(key, bytes, contentType, true); }
   catch (error) {
     // A concurrent repeat seed may have uploaded the same deterministic object.
     if (error instanceof StorageProviderError && error.status === 409) return;
@@ -236,12 +229,14 @@ export async function send(res: Response, key: string, name: string, type: strin
     await checkStorageResponse(response, "download");
     if (!response.body) throw new Error("Supabase Storage returned an empty download stream.");
     res.set({ "Content-Type": type, "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
-    const stream = Readable.fromWeb(response.body);
-    stream.on("error", (error) => {
+    res.flushHeaders();
+    try {
+      await pipeline(Readable.fromWeb(response.body), res);
+    } catch (error) {
       const failure = storageError(error, "download stream");
-      if (res.headersSent) res.destroy(error);
-      else res.status(failure.status).json({ code: failure.code, error: failure.message });
-    }).pipe(res);
+      if (res.headersSent) { res.destroy(error instanceof Error ? error : failure); return; }
+      throw failure;
+    }
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw storageError(error, "download");

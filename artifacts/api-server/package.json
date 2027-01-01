@@ -10,6 +10,7 @@
     "seed:development": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-seed",
     "verify:development-logins": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-verify",
     "test:development-documents": "node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/seed-development.ts --development-test-documents",
+    "test:development-storage": "NODE_ENV=development node --experimental-strip-types --experimental-transform-types --import ./scripts/seed-resolve.mjs src/scripts/test-storage-workflows.ts --development-test-storage",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
