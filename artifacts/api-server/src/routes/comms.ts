@@ -5,7 +5,7 @@ import { signed, fail, notFound, forbidden, conflict } from "../lib/http";
 import { rateLimit, requireRole, type Actor } from "../lib/auth";
 import { audit, notify } from "../lib/events";
 import { TERMINAL } from "../lib/placements";
-import { store } from "../lib/storage";
+import { storeMany, withStored } from "../lib/storage";
 
 const r = Router();
 
@@ -91,15 +91,14 @@ signed(r, api.messages.send, async ({ actor, params, body, files }) => {
   const uploads = files.filter((f) => f.fieldname === "files");
   if (uploads.length > 5) fail(400, "too_many_files");
   if (!body.body?.trim() && !uploads.length) fail(400, "invalid_input");
-  const stored: Awaited<ReturnType<typeof store>>[] = [];
-  for (const f of uploads) stored.push(await store(f));
-  await tx(async (c) => {
+  const stored = await storeMany(uploads);
+  await withStored(stored, () => tx(async (c) => {
     const m = await one(sql`INSERT INTO messages(conversation_id, sender_user_id, body) VALUES (${conv.id}, ${actor.userId}, ${body.body?.trim() || null}) RETURNING id`, c);
     for (const f of stored) await all(sql`INSERT INTO message_attachments(message_id, object_key, original_filename, content_type, file_size_bytes, uploaded_by_user_id)
       VALUES (${m.id}, ${f.key}, ${f.name}, ${f.type}, ${f.size}, ${actor.userId})`, c);
     const others = await all(sql`SELECT user_id FROM conversation_members WHERE conversation_id = ${conv.id} AND active_until IS NULL AND user_id <> ${actor.userId}`, c);
     await notify(c, others.map((o) => o.user_id), "message", `/messages/${conv.id}`, { sender: actor.name });
-  });
+  }));
 });
 
 // ── notifications ──────────────────────────────────────────────────────────
@@ -144,9 +143,7 @@ signed(r, api.support.get, async ({ actor, params }) => {
 async function storeAll(files: Express.Multer.File[]) {
   const uploads = files.filter((f) => f.fieldname === "files");
   if (uploads.length > 5) fail(400, "too_many_files");
-  const out: Awaited<ReturnType<typeof store>>[] = [];
-  for (const f of uploads) out.push(await store(f));
-  return out;
+  return storeMany(uploads);
 }
 async function attach(c: Conn, ticketId: string, messageId: string | null, stored: Awaited<ReturnType<typeof storeAll>>, userId: string) {
   for (const f of stored) await all(sql`INSERT INTO support_ticket_attachments(ticket_id, message_id, object_key, original_filename, content_type, file_size_bytes, uploaded_by_user_id)
@@ -157,13 +154,13 @@ const admins = async (c: Conn) => (await all(sql`SELECT user_id FROM platform_ro
 signed(r, api.support.create, async ({ actor, body, files }) => {
   await rateLimit(`ticket:${actor.userId}`, 10, 60);
   const stored = await storeAll(files);
-  const id = await tx(async (c) => {
+  const id = await withStored(stored, () => tx(async (c) => {
     const t = await one(sql`INSERT INTO support_tickets(requester_user_id, category, subject, description, suggested_company_name, contact_person, contact_email, contact_phone, contact_website)
       VALUES (${actor.userId}, ${body.category}, ${body.subject}, ${body.description}, ${body.companyName || null}, ${body.contactPerson || null}, ${body.contactEmail || null}, ${body.contactPhone || null}, ${body.contactWebsite || null}) RETURNING id`, c);
     await attach(c, t.id, null, stored, actor.userId);
     await notify(c, await admins(c), "ticket", `/support/${t.id}`, { subject: body.subject });
     return t.id as string;
-  });
+  }));
   return { ok: true, id };
 });
 
@@ -174,12 +171,12 @@ signed(r, api.support.reply, async ({ actor, params, body, files }) => {
   if (t.row.status === "closed") conflict("read_only");
   const internal = isAdmin(actor) && !!body.internal;
   const stored = await storeAll(files);
-  await tx(async (c) => {
+  await withStored(stored, () => tx(async (c) => {
     const m = await one(sql`INSERT INTO support_ticket_messages(ticket_id, author_user_id, body, is_internal) VALUES (${t.row.id}, ${actor.userId}, ${body.body}, ${internal}) RETURNING id`, c);
     await attach(c, t.row.id, m.id, stored, actor.userId);
     await all(sql`UPDATE support_tickets SET updated_at = now() WHERE id = ${t.row.id}`, c);
     if (!internal) await notify(c, isAdmin(actor) ? [t.raw.requester_user_id] : await admins(c), "ticket", `/support/${t.row.id}`, { subject: t.row.subject });
-  });
+  }));
 });
 signed(r, api.support.setStatus, async ({ actor, params, body }) => {
   requireRole(actor, "platform_administrator");

@@ -4,7 +4,7 @@ import { all, one, sql, tx } from "../lib/db";
 import { signed, fail, notFound, forbidden, conflict } from "../lib/http";
 import type { Actor } from "../lib/auth";
 import { documentRow, documentRows, documentVisible, notifyPlacement, syncLifecycle, visible, type Audience } from "../lib/placements";
-import { send, store } from "../lib/storage";
+import { send, store, withStored } from "../lib/storage";
 
 const r = Router();
 
@@ -45,7 +45,7 @@ signed(r, api.documents.submit, async ({ actor, params, files }) => {
   const view = documentRow(actor, row);
   if (!view.canSubmit) conflict("not_allowed");
   const f = await store(files.find((x) => x.fieldname === "file"));
-  await tx(async (c) => {
+  await withStored(f, () => tx(async (c) => {
     const locked = await one(sql`SELECT status::text AS status FROM document_obligations WHERE id = ${row.id} FOR UPDATE`, c);
     if (!["not_submitted", "revision_requested", "rejected"].includes(locked.status)) conflict("not_allowed");
     const s = (await one(sql`SELECT id FROM document_submissions WHERE obligation_id = ${row.id}`, c))
@@ -55,7 +55,7 @@ signed(r, api.documents.submit, async ({ actor, params, files }) => {
     for (const reviewer of row.reviewers as string[]) {
       await notifyPlacement(c, row.placement_id, [REVIEWER_AUDIENCE[reviewer]!], "document_submitted", { title: row.title }, `/documents/${row.id}`);
     }
-  });
+  }));
 });
 
 signed(r, api.documents.review, async ({ actor, params, body }) => {

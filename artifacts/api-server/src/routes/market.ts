@@ -6,7 +6,7 @@ import { signed, fail, notFound, forbidden, conflict } from "../lib/http";
 import { rateLimit, requireRole, type Actor } from "../lib/auth";
 import { coordinators, notify } from "../lib/events";
 import { event, notifyPlacement, syncTrainingGroup } from "../lib/placements";
-import { store } from "../lib/storage";
+import { discardStored, store, withStored } from "../lib/storage";
 import { assign, resolveRequirements } from "./placements";
 
 const r = Router();
@@ -104,18 +104,23 @@ signed(r, api.opportunities.apply, async ({ actor, params, body, files }) => {
   if (await one(sql`SELECT 1 FROM opportunity_applications WHERE opportunity_id = ${params.id} AND student_profile_id = ${actor.studentProfileId}`)) conflict("already_applied");
   const requirements = await all(sql`SELECT id, is_mandatory, accepted_formats FROM opportunity_document_requirements WHERE opportunity_id = ${params.id}`);
   const uploads: { requirement: string; stored: Awaited<ReturnType<typeof store>> }[] = [];
-  for (const q of requirements) {
-    const file = files.find((f) => f.fieldname === q.id);
-    if (!file) { if (q.is_mandatory) fail(400, "file_missing"); continue; }
-    uploads.push({ requirement: q.id as string, stored: await store(file, q.accepted_formats) });
+  try {
+    for (const q of requirements) {
+      const file = files.find((f) => f.fieldname === q.id);
+      if (!file) { if (q.is_mandatory) fail(400, "file_missing"); continue; }
+      uploads.push({ requirement: q.id as string, stored: await store(file, q.accepted_formats) });
+    }
+  } catch (error) {
+    await discardStored(uploads.map((u) => u.stored));
+    throw error;
   }
-  const id = await tx(async (c) => {
+  const id = await withStored(uploads.map((u) => u.stored), () => tx(async (c) => {
     const a = await one(sql`INSERT INTO opportunity_applications(opportunity_id, student_profile_id, cover_note) VALUES (${params.id}, ${actor.studentProfileId}, ${body.coverNote || null}) RETURNING id`, c);
     for (const u of uploads) await all(sql`INSERT INTO application_documents(application_id, requirement_id, object_key, original_filename, content_type, file_size_bytes)
       VALUES (${a.id}, ${u.requirement}, ${u.stored.key}, ${u.stored.name}, ${u.stored.type}, ${u.stored.size})`, c);
     await notify(c, await coordinators(o!.company.id, c), "application", `/applications/${a.id}`, { student: actor.name, title: o!.title });
     return a.id as string;
-  });
+  }));
   return { ok: true, id };
 });
 

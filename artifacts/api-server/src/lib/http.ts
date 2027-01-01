@@ -20,11 +20,20 @@ export interface Ctx<B> {
   files: Express.Multer.File[];
 }
 const uuid = z.string().uuid();
+function multipartError(error: unknown) {
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") return new HttpError(413, "file_too_large", "Each file must be 10 MB or smaller.");
+    if (error.code === "LIMIT_FILE_COUNT") return new HttpError(400, "too_many_files", "Too many files were attached.");
+    if (error.code === "LIMIT_UNEXPECTED_FILE") return new HttpError(400, "unexpected_file", "An unexpected file field was sent.");
+    return new HttpError(400, "upload_invalid", "The multipart upload could not be read.");
+  }
+  return new HttpError(400, "upload_invalid", "The multipart upload could not be read.");
+}
 
 function mount<B extends z.ZodTypeAny | null>(router: Router, e: Endpoint<unknown, B>, handler: (ctx: Ctx<B>) => Promise<unknown>) {
   const method = e.method === "DELETE" ? "delete" : (e.method.toLowerCase() as "get" | "post" | "patch");
   const parseMultipart = (req: Request, res: Response, next: NextFunction) =>
-    e.multipart ? uploader(req, res, (err: unknown) => next(err ? new HttpError(400, "file_too_large", "File too large or too many files") : undefined)) : next();
+    e.multipart ? uploader(req, res, (err: unknown) => next(err ? multipartError(err) : undefined)) : next();
   router[method](e.path, parseMultipart, async (req: Request, res: Response) => {
     const params = req.params as Record<string, string>;
     for (const [k, v] of Object.entries(params)) if (k === "id" && !uuid.safeParse(v).success) notFound();

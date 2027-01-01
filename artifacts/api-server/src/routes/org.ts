@@ -7,7 +7,7 @@ import { newToken, rateLimit, requireRole, revokeSessions, sha256, type Actor } 
 import { isMailConfigured, sendMail } from "../lib/mail";
 import { audit, coordinators, notify } from "../lib/events";
 import { COMMITTED, TERMINAL, event, placementRows, summary, syncLifecycle } from "../lib/placements";
-import { store } from "../lib/storage";
+import { store, withStored } from "../lib/storage";
 import { issueToken } from "./auth";
 
 const r = Router();
@@ -451,8 +451,8 @@ signed(r, api.university.templates, async ({ actor }) => {
 signed(r, api.university.uploadTemplate, async ({ actor, body, files }) => {
   uni(actor);
   const f = await store(files.find((x) => x.fieldname === "file"));
-  const t = await one(sql`INSERT INTO requirement_templates(university_id, title, object_key, original_filename, content_type, file_size_bytes, uploaded_by_user_id)
-    VALUES (${actor.orgId}, ${body.title}, ${f.key}, ${f.name}, ${f.type}, ${f.size}, ${actor.userId}) RETURNING id`);
+  const t = await withStored(f, () => one(sql`INSERT INTO requirement_templates(university_id, title, object_key, original_filename, content_type, file_size_bytes, uploaded_by_user_id)
+    VALUES (${actor.orgId}, ${body.title}, ${f.key}, ${f.name}, ${f.type}, ${f.size}, ${actor.userId}) RETURNING id`));
   return { ok: true, id: t.id };
 });
 

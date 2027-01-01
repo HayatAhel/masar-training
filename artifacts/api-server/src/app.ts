@@ -46,7 +46,11 @@ const UNIQUE: Record<string, string> = {
   attendance_placement_date_uq: "duplicate_day",
 };
 app.use((err: Error & { code?: string; constraint?: string; status?: number }, req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof HttpError) { res.status(err.status).json({ code: err.code, error: err.message }); return; }
+  if (err instanceof HttpError) {
+    if (err.status >= 500) req.log.error({ code: err.code, method: req.method, path: req.path, requestId: req.id }, "Request failed");
+    res.status(err.status).json({ code: err.code, error: err.message });
+    return;
+  }
   if (err.code === "23505") { res.status(409).json({ code: UNIQUE[err.constraint ?? ""] ?? "duplicate", error: "Already exists" }); return; }
   // Rules enforced by database triggers.
   if (err.code === "P0001") { res.status(409).json({ code: "rule", error: err.message }); return; }
